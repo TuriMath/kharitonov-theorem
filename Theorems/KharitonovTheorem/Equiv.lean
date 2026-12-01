@@ -69,6 +69,11 @@ lemma kh_iff (n : ℕ) (l u : ℕ → ℝ) :
         B.Stable n (B.k₄ l u)) := by
   rw [k₁_eq, k₂_eq, k₃_eq, k₄_eq, stable_iff, stable_iff, stable_iff, stable_iff]
 
+end TuriMath.KharitonovTheorem.Equiv
+
+namespace TuriMath.KharitonovTheorem
+
+open Equiv in
 theorem equiv : A.Statement ↔ B.Statement := by
   constructor
   · intro hA n l u hlu hn
@@ -78,4 +83,4 @@ theorem equiv : A.Statement ↔ B.Statement := by
     rw [family_iff, kh_iff]
     exact hB n l u hlu hn
 
-end TuriMath.KharitonovTheorem.Equiv
+end TuriMath.KharitonovTheorem
