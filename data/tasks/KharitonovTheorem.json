@@ -1,0 +1,14 @@
+{
+  "slug": "KharitonovTheorem",
+  "issue": "TuriMath/kharitonov-theorem#1",
+  "tier": 3,
+  "source": "Wikipedia, Kharitonov's theorem; V. L. Kharitonov, Differentsialnye uravneniya 14 (1978), 2086-2088; Bhattacharyya-Chapellat-Keel, Robust Control: The Parametric Approach, Ch. 5",
+  "statement_provenance": "blind-double",
+  "verdict": "proved",
+  "attempts": {"formalize_rounds": 1, "equiv": 1, "prove": 1},
+  "mathlib_lemmas": ["Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C", "IsAlgClosed.card_roots_eq_natDegree", "Complex.norm_le_of_forall_mem_frontier_norm_le", "Complex.norm_mul_exp_arg_mul_I", "Complex.tan_arg", "Real.arctan_strictMono", "Polynomial.tendsto_atTop_of_leadingCoeff_nonneg", "IsCompact.exists_isMinOn", "intermediate_value_Icc", "IsLocallyConstant.apply_eq_of_preconnectedSpace", "Polynomial.finite_setOfPred_isRoot"],
+  "calibration": false,
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+  "notes": "Zero-exclusion proof, no Hermite-Biehler. (1) Phase: factor over C, a stable real polynomial has p(i w) = p(0) rho(w) e^{i phi(w)} with phi continuous strictly increasing (sum of arctans). (2) Rect: the four Kharitonov values at i w are the corners (a,c),(a,d),(b,d),(b,c) of a rectangle; adjacent corners share a coordinate, so the gap between their phases can never reach pi (first-contact: cos/sin signs would have to flip), and then the sign of the cross products forces 0 outside the rectangle. (3) Core: value set at i w lies in that rectangle (termwise, by i mod 4), constant terms have the sign of the leading coefficient (IVT on the positive real axis). (4) Loc: stable set open (Cauchy root bound + compactness), unstable set open away from the imaginary axis (maximum modulus applied to 1/q on a disc), connectedness of [0,1] along the segment from k1 to the member. A statement is then obtained from B via the locked Equiv."
+}
