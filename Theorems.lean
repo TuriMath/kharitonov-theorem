@@ -2,3 +2,6 @@
 import Theorems.KharitonovTheorem.A
 import Theorems.KharitonovTheorem.B
 import Theorems.KharitonovTheorem.Equiv
+import Theorems.KharitonovTheorem.Rect
+import Theorems.KharitonovTheorem.Phase
+import Theorems.KharitonovTheorem.Core
