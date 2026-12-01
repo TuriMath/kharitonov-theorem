@@ -2,4 +2,3 @@
 import Theorems.KharitonovTheorem.A
 import Theorems.KharitonovTheorem.B
 import Theorems.KharitonovTheorem.Equiv
-import Mathlib
