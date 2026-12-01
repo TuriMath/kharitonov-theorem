@@ -217,4 +217,131 @@ lemma sign0 (n : ℕ) (c : ℕ → ℝ) (hst : B.Stable n c) (hcn : c n ≠ 0) :
     (show (0 : ℝ) ∈ Set.Icc (Q.eval 0) (Q.eval T) from ⟨hneg.le, hT.1.le⟩)
   exact hne t ht1.1 ht2
 
+lemma polar_B (n : ℕ) (c : ℕ → ℝ) (hst : B.Stable n c) (hcn : c n ≠ 0) (hn : 0 < n) :
+    ∃ φ ρ : ℝ → ℝ, Continuous φ ∧ StrictMono φ ∧ (∀ ω, 0 < ρ ω) ∧
+      φ 0 = Complex.arg (c 0 : ℂ) ∧
+      ∀ ω : ℝ, (B.eval n c ((ω : ℂ) * I)).re = ρ ω * Real.cos (φ ω) ∧
+        (B.eval n c ((ω : ℂ) * I)).im = ρ ω * Real.sin (φ ω) := by
+  have hdeg : (toPoly n c).natDegree = n := natDegree_toPoly_eq n c hcn
+  obtain ⟨φ, ρ, h1, h2, h3, h4, h5⟩ := polar (toPoly n c)
+    (fun z hz => hst z (by rw [← aeval_toPoly]; exact hz)) (by rw [hdeg]; exact hn)
+  refine ⟨φ, ρ, h1, h2, h3, ?_, fun ω => ?_⟩
+  · rw [h4, coeff_toPoly]; simp
+  · rw [← aeval_toPoly]; exact h5 ω
+
+lemma sgn_trans {x y z : ℝ} (h1 : 0 < x * y) (h2 : 0 < y * z) : 0 < x * z := by
+  have hy : y ≠ 0 := by rintro rfl; simp at h1
+  have hy2 : 0 < y ^ 2 := by positivity
+  have : 0 < (x * z) * y ^ 2 := by nlinarith [mul_pos h1 h2]
+  exact (mul_pos_iff_of_pos_right hy2).1 this
+
+lemma arg_real_eq {x y : ℝ} (h : 0 < x * y) : Complex.arg (x : ℂ) = Complex.arg (y : ℂ) := by
+  rcases lt_trichotomy x 0 with hx | hx | hx
+  · have hy : y < 0 := by nlinarith
+    rw [Complex.arg_ofReal_of_neg hx, Complex.arg_ofReal_of_neg hy]
+  · simp [hx] at h
+  · have hy : 0 < y := by nlinarith
+    rw [Complex.arg_ofReal_of_nonneg hx.le, Complex.arg_ofReal_of_nonneg hy.le]
+
+lemma lead_signs (n : ℕ) (l u : ℕ → ℝ) (hlu : l n ≤ u n) (hn : (0 : ℝ) ∉ Set.Icc (l n) (u n)) :
+    0 < l n * u n ∧ 0 < l n * l n := by
+  have hl : l n ≠ 0 := by
+    intro h; apply hn; rw [h]; exact ⟨le_rfl, by rwa [h] at hlu⟩
+  have hsq : 0 < l n * l n := mul_self_pos.2 hl
+  refine ⟨?_, hsq⟩
+  rcases lt_or_gt_of_ne hl with h | h
+  · have : u n < 0 := by
+      by_contra hc; rw [not_lt] at hc; exact hn ⟨h.le, hc⟩
+    nlinarith
+  · nlinarith
+
+lemma corner_n (n : ℕ) (l u : ℕ → ℝ) (hlu : l n ≤ u n) (hn : (0 : ℝ) ∉ Set.Icc (l n) (u n))
+    (f : ℕ → ℝ) (hf : f n = l n ∨ f n = u n) : 0 < f n * l n ∧ f n ≠ 0 := by
+  obtain ⟨h1, h2⟩ := lead_signs n l u hlu hn
+  rcases hf with h | h <;> rw [h]
+  · exact ⟨h2, fun h0 => by rw [h0] at h2; simp at h2⟩
+  · exact ⟨by rw [mul_comm]; exact h1, fun h0 => by rw [h0] at h1; simp at h1⟩
+
+lemma signs (n : ℕ) (l u : ℕ → ℝ) (hlu : l n ≤ u n) (hn : (0 : ℝ) ∉ Set.Icc (l n) (u n))
+    (s1 : B.Stable n (B.k₁ l u)) (s2 : B.Stable n (B.k₂ l u)) :
+    0 < l 0 * l n ∧ 0 < u 0 * l n ∧ 0 < l 0 * u 0 := by
+  have k1n : B.k₁ l u n = l n ∨ B.k₁ l u n = u n := by
+    unfold B.k₁; split_ifs <;> simp
+  have k2n : B.k₂ l u n = l n ∨ B.k₂ l u n = u n := by
+    unfold B.k₂; split_ifs <;> simp
+  obtain ⟨c1, n1⟩ := corner_n n l u hlu hn _ k1n
+  obtain ⟨c2, n2⟩ := corner_n n l u hlu hn _ k2n
+  have z1 := sign0 n _ s1 n1
+  have z2 := sign0 n _ s2 n2
+  have e1 : B.k₁ l u 0 = l 0 := by simp [B.k₁]
+  have e2 : B.k₂ l u 0 = u 0 := by simp [B.k₂]
+  rw [e1] at z1
+  rw [e2] at z2
+  have h1 := sgn_trans z1 c1
+  have h2 := sgn_trans z2 c2
+  refine ⟨h1, h2, sgn_trans h1 (by rw [mul_comm]; exact h2)⟩
+
+lemma eval_conj (n : ℕ) (a : ℕ → ℝ) (z : ℂ) :
+    B.eval n a ((starRingEnd ℂ) z) = (starRingEnd ℂ) (B.eval n a z) := by
+  simp [B.eval, map_sum, map_mul, map_pow, Complex.conj_ofReal]
+
+/-- Zero exclusion: with the four Kharitonov polynomials stable, no member of the interval family
+vanishes on the imaginary axis. -/
+theorem no_imag_root (n : ℕ) (l u : ℕ → ℝ) (hlu : ∀ i ≤ n, l i ≤ u i)
+    (hn : (0 : ℝ) ∉ Set.Icc (l n) (u n))
+    (s1 : B.Stable n (B.k₁ l u)) (s2 : B.Stable n (B.k₂ l u))
+    (s3 : B.Stable n (B.k₃ l u)) (s4 : B.Stable n (B.k₄ l u))
+    (a : ℕ → ℝ) (ha : B.InFamily n l u a) (ω : ℝ) : B.eval n a ((ω : ℂ) * I) ≠ 0 := by
+  obtain ⟨hl0, hu0, hlu0⟩ := signs n l u (hlu n le_rfl) hn s1 s2
+  rcases Nat.eq_zero_or_pos n with rfl | hn1
+  · -- constant polynomial
+    have : B.eval 0 a ((ω : ℂ) * I) = (a 0 : ℂ) := by simp [B.eval]
+    rw [this]
+    have h0 := ha 0 le_rfl
+    have : a 0 ≠ 0 := by
+      intro h; apply hn; rw [h] at h0; exact ⟨h0.1, h0.2⟩
+    exact_mod_cast this
+  have key : ∀ x : ℝ, 0 ≤ x → B.eval n a ((x : ℂ) * I) ≠ 0 := by
+    intro x hx hz
+    obtain ⟨φ1, ρ1, c1, m1, p1, i1, f1⟩ := polar_B n _ s1 (corner_n n l u (hlu n le_rfl) hn _
+      (by unfold B.k₁; split_ifs <;> simp)).2 hn1
+    obtain ⟨φ2, ρ2, c2, m2, p2, i2, f2⟩ := polar_B n _ s2 (corner_n n l u (hlu n le_rfl) hn _
+      (by unfold B.k₂; split_ifs <;> simp)).2 hn1
+    obtain ⟨φ3, ρ3, c3, m3, p3, i3, f3⟩ := polar_B n _ s3 (corner_n n l u (hlu n le_rfl) hn _
+      (by unfold B.k₃; split_ifs <;> simp)).2 hn1
+    obtain ⟨φ4, ρ4, c4, m4, p4, i4, f4⟩ := polar_B n _ s4 (corner_n n l u (hlu n le_rfl) hn _
+      (by unfold B.k₄; split_ifs <;> simp)).2 hn1
+    have k10 : B.k₁ l u 0 = l 0 := by simp [B.k₁]
+    have k20 : B.k₂ l u 0 = u 0 := by simp [B.k₂]
+    have k30 : B.k₃ l u 0 = l 0 := by simp [B.k₃]
+    have k40 : B.k₄ l u 0 = u 0 := by simp [B.k₄]
+    rw [k10] at i1; rw [k20] at i2; rw [k30] at i3; rw [k40] at i4
+    have au : Complex.arg (l 0 : ℂ) = Complex.arg (u 0 : ℂ) := arg_real_eq hlu0
+    obtain ⟨b1, b2, b3, b4⟩ := bounds n l u a x hx ha
+    obtain ⟨q1, q2, q3, q4⟩ := corner_eq n l u x
+    have hre : (B.eval n a ((x : ℂ) * I)).re = 0 := by rw [hz]; simp
+    have him : (B.eval n a ((x : ℂ) * I)).im = 0 := by rw [hz]; simp
+    refine Rect.rect (a := fun y => (B.eval n (B.k₁ l u) ((y : ℂ) * I)).re)
+      (b := fun y => (B.eval n (B.k₂ l u) ((y : ℂ) * I)).re)
+      (c := fun y => (B.eval n (B.k₁ l u) ((y : ℂ) * I)).im)
+      (d := fun y => (B.eval n (B.k₂ l u) ((y : ℂ) * I)).im)
+      c1 c2 c3 c4 m1 m2 m3 m4 p1 p2 p3 p4
+      (fun y => (f1 y).1.symm) (fun y => (f1 y).2.symm)
+      (fun y => by rw [← (f3 y).1]; exact (corner_eq n l u y).1.symm)
+      (fun y => by rw [← (f3 y).2]; exact (corner_eq n l u y).2.2.2.symm)
+      (fun y => (f2 y).1.symm) (fun y => (f2 y).2.symm)
+      (fun y => by rw [← (f4 y).1]; exact (corner_eq n l u y).2.1.symm)
+      (fun y => by rw [← (f4 y).2]; exact (corner_eq n l u y).2.2.1.symm)
+      (by rw [i1, i3]) (by rw [i3, i2, au]) (by rw [i2, i4]) x hx
+      (by beta_reduce; linarith [b1, b2]) (by beta_reduce; linarith [b3, b4])
+      (by beta_reduce; linarith) (by beta_reduce; linarith) (by beta_reduce; linarith)
+      (by beta_reduce; linarith)
+  rcases lt_trichotomy ω 0 with h | h | h
+  · intro hz
+    apply key (-ω) (by linarith)
+    have : ((-ω : ℝ) : ℂ) * I = (starRingEnd ℂ) ((ω : ℂ) * I) := by simp
+    rw [this, eval_conj, hz]; simp
+  · subst h; exact key 0 le_rfl
+  · exact key ω h.le
+
 end TuriMath.KharitonovTheorem.Core
