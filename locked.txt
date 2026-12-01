@@ -1,1 +1,4 @@
 # sha256  path. Statements locked after their A<->B PR merged. Lines are only ever added (scripts/gate.py, check 6).
+baf947bce556dcd2457fca07fdcc85436194fe6a1f793db934bb248dbc8870d3  Theorems/KharitonovTheorem/A.lean
+4c52a72d3e82f44de404988c57c593d748f1cc8bb5beac8806b1e5b505724356  Theorems/KharitonovTheorem/B.lean
+b974cb128e3f00dcad82c9c1f412fb6a52aa5a18f47db02b820d7b3bc9bdcda8  Theorems/KharitonovTheorem/Equiv.lean
