@@ -170,4 +170,51 @@ lemma corner_eq (n : ℕ) (l u : ℕ → ℝ) (ω : ℝ) :
     · have : i % 4 = 1 ∨ i % 4 = 3 := by omega
       rcases this with h4 | h4 <;> simp [B.k₂, B.k₃, h4]
 
+lemma natDegree_toPoly_eq (n : ℕ) (c : ℕ → ℝ) (hcn : c n ≠ 0) : (toPoly n c).natDegree = n :=
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_toPoly n c) (by rw [coeff_toPoly]; simpa using hcn)
+
+lemma eval_toPoly_real (n : ℕ) (c : ℕ → ℝ) (t : ℝ) :
+    (toPoly n c).eval t = ∑ i ∈ Finset.range (n + 1), c i * t ^ i := by
+  simp [toPoly, Polynomial.eval_finsetSum]
+
+/-- A stable polynomial has constant term of the same sign as its leading coefficient. -/
+lemma sign0 (n : ℕ) (c : ℕ → ℝ) (hst : B.Stable n c) (hcn : c n ≠ 0) : 0 < c 0 * c n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa using mul_self_pos.2 hcn
+  set Q : ℝ[X] := C (c n) * toPoly n c with hQ
+  have hdeg : (toPoly n c).natDegree = n := natDegree_toPoly_eq n c hcn
+  have hQdeg : Q.natDegree = n := by rw [hQ, natDegree_C_mul hcn, hdeg]
+  have hlc : Q.leadingCoeff = c n * c n := by
+    rw [hQ, leadingCoeff_mul, leadingCoeff_C, leadingCoeff, hdeg, coeff_toPoly]; simp
+  have hQeval : ∀ t : ℝ, Q.eval t = c n * ∑ i ∈ Finset.range (n + 1), c i * t ^ i := by
+    intro t; rw [hQ, eval_mul, eval_C, eval_toPoly_real]
+  have hne : ∀ t : ℝ, 0 ≤ t → Q.eval t ≠ 0 := by
+    intro t ht h0
+    rw [hQeval] at h0
+    rcases mul_eq_zero.1 h0 with h | h
+    · exact hcn h
+    · have : B.eval n c (t : ℂ) = 0 := by
+        have : B.eval n c (t : ℂ) = ((∑ i ∈ Finset.range (n + 1), c i * t ^ i : ℝ) : ℂ) := by
+          simp [B.eval]
+        rw [this, h]; simp
+      have := hst _ this
+      simp at this; linarith
+  have hdegpos : 0 < Q.degree := by
+    rw [degree_eq_natDegree (by intro h; rw [h] at hQdeg; simp at hQdeg; omega), hQdeg]
+    exact_mod_cast hn
+  have hlcnn : 0 ≤ Q.leadingCoeff := by rw [hlc]; exact mul_self_nonneg _
+  have ht := (Polynomial.tendsto_atTop_of_leadingCoeff_nonneg (P := Q) hdegpos hlcnn)
+  obtain ⟨T, hT⟩ := (ht.eventually_gt_atTop 0).and (Filter.eventually_ge_atTop 0) |>.exists
+  by_contra hcon
+  rw [not_lt] at hcon
+  have hQ0 : Q.eval 0 = c n * c 0 := by
+    rw [hQ, eval_mul, eval_C, ← coeff_zero_eq_eval_zero, coeff_toPoly]; simp
+  have hneg : Q.eval 0 < 0 := by
+    have h1 := hne 0 le_rfl
+    rw [hQ0] at h1 ⊢
+    exact lt_of_le_of_ne (by linarith [mul_comm (c n) (c 0)]) h1
+  obtain ⟨t, ht1, ht2⟩ := intermediate_value_Icc hT.2 Q.continuous.continuousOn
+    (show (0 : ℝ) ∈ Set.Icc (Q.eval 0) (Q.eval T) from ⟨hneg.le, hT.1.le⟩)
+  exact hne t ht1.1 ht2
+
 end TuriMath.KharitonovTheorem.Core
