@@ -229,4 +229,52 @@ lemma unstable_nhds (n : ℕ) (hn : 0 < n) (b : ℕ → ℝ) (hbn : b n ≠ 0)
   rw [inv_div] at this
   linarith
 
+/-- The straight path of coefficient vectors. -/
+def path (a b : ℕ → ℝ) (t : ℝ) : ℕ → ℝ := fun i => (1 - t) * a i + t * b i
+
+/-- Zero exclusion along a path of degree-`n` polynomials transports stability from one end to the
+other. -/
+theorem stable_of_path (n : ℕ) (hn : 0 < n) (a b : ℕ → ℝ)
+    (hlead : ∀ t ∈ Set.Icc (0 : ℝ) 1, path a b t n ≠ 0)
+    (hno : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ ω : ℝ, B.eval n (path a b t) ((ω : ℂ) * I) ≠ 0)
+    (ha : B.Stable n a) : B.Stable n b := by
+  have : PreconnectedSpace (Set.Icc (0 : ℝ) 1) := Subtype.preconnectedSpace isPreconnected_Icc
+  set K : ℝ := 1 + ∑ i ∈ Finset.range (n + 1), |b i - a i| with hK
+  have hKpos : 0 < K := by
+    have : 0 ≤ ∑ i ∈ Finset.range (n + 1), |b i - a i| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+    rw [hK]; linarith
+  have hKb : ∀ i ≤ n, |b i - a i| ≤ K := by
+    intro i hi
+    have : |b i - a i| ≤ ∑ j ∈ Finset.range (n + 1), |b j - a j| :=
+      Finset.single_le_sum (f := fun j => |b j - a j|) (fun _ _ => abs_nonneg _)
+        (Finset.mem_range.2 (Nat.lt_succ_of_le hi))
+    rw [hK]; linarith
+  have hloc : IsLocallyConstant (fun x : Set.Icc (0 : ℝ) 1 => B.Stable n (path a b x)) := by
+    rw [IsLocallyConstant.iff_eventually_eq]
+    intro x
+    have key : ∀ δ > 0, ∀ᶠ y : Set.Icc (0 : ℝ) 1 in nhds x,
+        ∀ i ≤ n, |path a b y i - path a b x i| < δ := by
+      intro δ hδ
+      rw [Metric.eventually_nhds_iff]
+      refine ⟨δ / K, by positivity, fun y hy => fun i hi => ?_⟩
+      rw [Subtype.dist_eq, Real.dist_eq] at hy
+      have : path a b y i - path a b x i = (y - x) * (b i - a i) := by simp only [path]; ring
+      rw [this, abs_mul]
+      calc |(y : ℝ) - x| * |b i - a i| ≤ |(y : ℝ) - x| * K :=
+            mul_le_mul_of_nonneg_left (hKb i hi) (abs_nonneg _)
+        _ < δ / K * K := mul_lt_mul_of_pos_right hy hKpos
+        _ = δ := by field_simp
+    by_cases hx : B.Stable n (path a b x)
+    · obtain ⟨δ, hδ, h⟩ := stable_nhds n hn _ (hlead x x.2) hx
+      filter_upwards [key δ hδ] with y hy
+      exact propext ⟨fun _ => hx, fun _ => h _ hy⟩
+    · obtain ⟨δ, hδ, h⟩ := unstable_nhds n hn _ (hlead x x.2) (hno x x.2) hx
+      filter_upwards [key δ hδ] with y hy
+      exact propext ⟨fun hy' => absurd hy' (h _ hy), fun hy' => absurd hy' hx⟩
+  have := hloc.apply_eq_of_preconnectedSpace (⟨0, by simp⟩ : Set.Icc (0 : ℝ) 1) ⟨1, by simp⟩
+  have e0 : path a b 0 = a := by funext i; simp [path]
+  have e1 : path a b 1 = b := by funext i; simp [path]
+  simp only [e0, e1] at this
+  exact this ▸ ha
+
 end TuriMath.KharitonovTheorem.Loc
